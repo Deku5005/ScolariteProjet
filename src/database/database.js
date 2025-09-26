@@ -87,9 +87,23 @@ class Database {
         payment_method TEXT CHECK(payment_method IN ('cash', 'check', 'transfer', 'other')) NULL,
         reference TEXT NULL,
         notes TEXT NULL,
+        is_additional BOOLEAN DEFAULT 0,
         created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
         FOREIGN KEY (student_id) REFERENCES students(id) ON DELETE CASCADE
+      )`,
+      
+      // Table des transactions de paiement (pour paiements partiels)
+      `CREATE TABLE IF NOT EXISTS payment_transactions (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        payment_id INTEGER NOT NULL,
+        amount REAL NOT NULL,
+        payment_method TEXT CHECK(payment_method IN ('cash', 'check', 'transfer', 'other')) NULL,
+        paid_date DATE NOT NULL,
+        reference TEXT NULL,
+        notes TEXT NULL,
+        created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+        FOREIGN KEY (payment_id) REFERENCES payments(id) ON DELETE CASCADE
       )`,
       
       // Table des transferts d'élèves
@@ -213,6 +227,12 @@ class Database {
 
     for (const query of queries) {
       await this.runQuery(query);
+    }
+    // Migration douce: ajouter la colonne is_additional si absente
+    try {
+      await this.runQuery('ALTER TABLE payments ADD COLUMN is_additional BOOLEAN DEFAULT 0');
+    } catch (e) {
+      // Ignorer l'erreur si la colonne existe déjà
     }
     
     // Créer l'utilisateur admin par défaut
@@ -338,7 +358,14 @@ class Database {
 
   async getClasses(schoolYearId) {
     return await this.query(
-      'SELECT c.*, sy.name as school_year_name FROM classes c JOIN school_years sy ON c.school_year_id = sy.id WHERE c.school_year_id = ? ORDER BY c.level, c.name',
+      `SELECT c.*, sy.name as school_year_name, 
+              COUNT(s.id) as student_count
+       FROM classes c 
+       JOIN school_years sy ON c.school_year_id = sy.id 
+       LEFT JOIN students s ON s.class_id = c.id AND s.is_active = TRUE
+       WHERE c.school_year_id = ? 
+       GROUP BY c.id
+       ORDER BY c.level, c.name`,
       [schoolYearId]
     );
   }
@@ -364,11 +391,11 @@ class Database {
 
   // Méthodes pour les paiements
   async createPayment(paymentData) {
-    const { student_id, payment_type, amount, due_date, paid_date, status, payment_method, reference, notes } = paymentData;
+    const { student_id, payment_type, amount, due_date, paid_date, status, payment_method, reference, notes, is_additional } = paymentData;
     
     const result = await this.runQuery(
-      'INSERT INTO payments (student_id, payment_type, amount, due_date, paid_date, status, payment_method, reference, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
-      [student_id, payment_type, amount, due_date, paid_date, status, payment_method, reference, notes]
+      'INSERT INTO payments (student_id, payment_type, amount, due_date, paid_date, status, payment_method, reference, notes, is_additional) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+      [student_id, payment_type, amount, due_date, paid_date, status, payment_method, reference, notes, is_additional ? 1 : 0]
     );
     
     return result.lastID;
@@ -378,6 +405,44 @@ class Database {
     return await this.query(
       'SELECT * FROM payments WHERE student_id = ? ORDER BY due_date DESC',
       [studentId]
+    );
+  }
+
+  // Enregistrer une transaction (paiement partiel) et mettre à jour le statut du paiement
+  async createPaymentTransaction(transactionData) {
+    const { payment_id, amount, payment_method, paid_date, reference, notes } = transactionData;
+    // Insérer la transaction et recalculer le statut du paiement parent
+    const queries = [
+      {
+        sql: 'INSERT INTO payment_transactions (payment_id, amount, payment_method, paid_date, reference, notes) VALUES (?, ?, ?, ?, ?, ?)',
+        params: [payment_id, amount, payment_method || null, paid_date, reference || null, notes || null]
+      }
+    ];
+
+    // Recalcul du total payé et mise à jour du statut/paid_date
+    // NOTE: SQLite ne supporte pas RETURNING dans tous les environnements, on fait une 2ème passe après transaction
+    await this.transaction(queries);
+
+    // Somme des transactions
+    const [payment] = await this.query('SELECT amount FROM payments WHERE id = ?', [payment_id]);
+    const totalRow = await this.query('SELECT COALESCE(SUM(amount), 0) as total_paid FROM payment_transactions WHERE payment_id = ?', [payment_id]);
+    const totalPaid = Number(totalRow[0]?.total_paid || 0);
+    const isFullyPaid = totalPaid + 1e-9 >= Number(payment.amount);
+    const newStatus = isFullyPaid ? 'paid' : 'pending';
+    const newPaidDate = isFullyPaid ? (paid_date || new Date().toISOString().slice(0,10)) : null;
+
+    await this.runQuery(
+      'UPDATE payments SET status = ?, paid_date = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?',
+      [newStatus, newPaidDate, payment_id]
+    );
+
+    return { success: true };
+  }
+
+  async getPaymentTransactions(paymentId) {
+    return await this.query(
+      'SELECT * FROM payment_transactions WHERE payment_id = ? ORDER BY paid_date DESC, id DESC',
+      [paymentId]
     );
   }
 

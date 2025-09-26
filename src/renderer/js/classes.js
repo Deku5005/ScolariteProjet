@@ -141,12 +141,18 @@ class ClassManager {
       return;
     }
 
+    const normalizeAmount = (val) => {
+      if (typeof val !== 'string') return Number(val) || 0;
+      const cleaned = val.replace(/\s/g, '').replace(',', '.');
+      return Number(cleaned) || 0;
+    };
+
     const formData = {
       name: document.getElementById('class-name').value.trim(),
       level: document.getElementById('class-level').value,
-      tuition_fee: parseFloat(document.getElementById('tuition-fee').value) || 0,
-      supplies_fee: parseFloat(document.getElementById('supplies-fee').value) || 0,
-      canteen_fee: parseFloat(document.getElementById('canteen-fee').value) || 0,
+      tuition_fee: normalizeAmount(document.getElementById('tuition-fee').value),
+      supplies_fee: normalizeAmount(document.getElementById('supplies-fee').value),
+      canteen_fee: normalizeAmount(document.getElementById('canteen-fee').value),
       max_students: parseInt(document.getElementById('max-students').value) || 40,
       school_year_id: schoolYearId
     };

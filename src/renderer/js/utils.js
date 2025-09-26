@@ -27,11 +27,12 @@ class Utils {
 
   // Formatage des montants
   static formatCurrency(amount) {
-    if (!amount && amount !== 0) return '0,00 €';
-    return new Intl.NumberFormat('fr-FR', {
-      style: 'currency',
-      currency: 'EUR'
-    }).format(amount);
+    if (!amount && amount !== 0) return '0,00 FCFA';
+    const formatted = new Intl.NumberFormat('fr-FR', {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    }).format(Number(amount));
+    return `${formatted} FCFA`;
   }
 
   // Validation d'email

@@ -146,6 +146,24 @@ ipcMain.handle('get-payments', async (event, studentId) => {
   }
 });
 
+ipcMain.handle('create-payment-transaction', async (event, transactionData) => {
+  try {
+    return await db.createPaymentTransaction(transactionData);
+  } catch (error) {
+    console.error('Erreur création transaction paiement:', error);
+    throw error;
+  }
+});
+
+ipcMain.handle('get-payment-transactions', async (event, paymentId) => {
+  try {
+    return await db.getPaymentTransactions(paymentId);
+  } catch (error) {
+    console.error('Erreur récupération transactions paiement:', error);
+    throw error;
+  }
+});
+
 // Gestionnaires pour les transferts
 ipcMain.handle('transfer-student', async (event, transferData) => {
   try {

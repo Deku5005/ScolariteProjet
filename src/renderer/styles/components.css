@@ -109,6 +109,8 @@
   background: var(--bg-primary);
   color: var(--text-primary);
   transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  pointer-events: auto;
+  user-select: text;
 }
 
 .form-input:focus,
@@ -291,6 +293,12 @@
   padding: 1.5rem;
   max-height: 60vh;
   overflow-y: auto;
+}
+
+/* Force interactivité des champs dans le modal */
+.modal-overlay.active .modal,
+.modal-overlay.active .modal * {
+  pointer-events: auto;
 }
 
 .modal-footer {

@@ -54,6 +54,14 @@ class API {
     return await window.electronAPI.getPayments(studentId);
   }
 
+  static async createPaymentTransaction(transactionData) {
+    return await window.electronAPI.invoke('create-payment-transaction', transactionData);
+  }
+
+  static async getPaymentTransactions(paymentId) {
+    return await window.electronAPI.invoke('get-payment-transactions', paymentId);
+  }
+
   // Méthodes pour les transferts
   static async transferStudent(transferData) {
     return await window.electronAPI.transferStudent(transferData);

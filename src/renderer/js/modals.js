@@ -153,18 +153,18 @@ class ModalManager {
         </div>
         
         <div class="form-group">
-          <label class="form-label" for="tuition-fee">Frais de scolarité (€)</label>
-          <input type="number" id="tuition-fee" class="form-input" step="0.01" value="${data.tuition_fee || 0}">
+          <label class="form-label" for="tuition-fee">Frais de scolarité (FCFA)</label>
+          <input type="text" id="tuition-fee" class="form-input" inputmode="decimal" pattern="[0-9]+([\.,][0-9]{1,2})?" value="${data.tuition_fee || 0}">
         </div>
         
         <div class="form-group">
-          <label class="form-label" for="supplies-fee">Frais de fournitures (€)</label>
-          <input type="number" id="supplies-fee" class="form-input" step="0.01" value="${data.supplies_fee || 0}">
+          <label class="form-label" for="supplies-fee">Frais de fournitures (FCFA)</label>
+          <input type="text" id="supplies-fee" class="form-input" inputmode="decimal" pattern="[0-9]+([\.,][0-9]{1,2})?" value="${data.supplies_fee || 0}">
         </div>
         
         <div class="form-group">
-          <label class="form-label" for="canteen-fee">Frais de cantine (€)</label>
-          <input type="number" id="canteen-fee" class="form-input" step="0.01" value="${data.canteen_fee || 0}">
+          <label class="form-label" for="canteen-fee">Frais de cantine (FCFA)</label>
+          <input type="text" id="canteen-fee" class="form-input" inputmode="decimal" pattern="[0-9]+([\.,][0-9]{1,2})?" value="${data.canteen_fee || 0}">
         </div>
         
         <div class="form-group">
@@ -189,7 +189,7 @@ class ModalManager {
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
           <div class="form-group">
             <label class="form-label" for="first-name">Prénom *</label>
-            <input type="text" id="first-name" class="form-input" value="${data.first_name || ''}" required>
+            <input type="text" id="first-name" class="form-input" value="${data.first_name || ''}" required autofocus>
           </div>
           
           <div class="form-group">
@@ -266,8 +266,10 @@ class ModalManager {
         </div>
         
         <div class="form-group">
-          <label class="form-label" for="payment-amount">Montant (€) *</label>
-          <input type="number" id="payment-amount" class="form-input" step="0.01" value="${data.amount || ''}" required>
+          <label class="form-label" for="payment-amount">Montant (FCFA) *</label>
+          <input type="text" id="payment-amount" class="form-input" inputmode="decimal" pattern="[0-9]+([\.,][0-9]{1,2})?" value="${data.amount || ''}" required>
+          <div class="form-help">Utilisez une virgule ou un point pour les décimales</div>
+          <div class="form-help" id="payment-summary"></div>
         </div>
         
         <div class="form-group">
